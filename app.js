@@ -46,6 +46,7 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
+  rememberSearch(query); // נשמר להשלמה אוטומטית בחיפושים הבאים (suggest.js)
   showHikes(location);
   showWeather(location);
   showRestaurants(location);

@@ -13,6 +13,7 @@
 | `app.js` | החיפוש הדינמי של מסלולים ומסעדות (Google Places), מזג האוויר והקישורים |
 | `places.js` | רשימת שמות מקומות (עברית ואנגלית) לחיפוש מהיר |
 | `known-trails.js` | 32 מסלולים מוכרים עם אורך ודרגת קושי (במקום הערכה) |
+| `suggest.js` | היסטוריית חיפושים והשלמה אוטומטית בשדה החיפוש |
 | `config.js` | מפתח Google API למסלולים ולמסעדות (מוגבל לאתר הזה בלבד) |
 | `CHANGELOG.md` | מה השתנה בכל גרסה |
 
@@ -45,7 +46,7 @@
 לא מוחקים היסטוריה. מחזירים את הקבצים מהגרסה הטובה ומוציאים אותם כגרסה חדשה:
 
 ```
-git checkout v2.1.0 -- index.html style.css app.js places.js known-trails.js config.js
+git checkout v2.3.0 -- index.html style.css app.js places.js known-trails.js suggest.js config.js
 ```
 
 אחר כך מעדכנים את מספר הגרסה ב-`index.html` למספר חדש (למשל 2.0.1), כותבים ב-`CHANGELOG.md` "חזרה לתוכן של 2.0.0", ומבצעים את שלב 4 שלמעלה.
