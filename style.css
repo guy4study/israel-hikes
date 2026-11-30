@@ -251,3 +251,4 @@ footer p { margin: 0; }
 footer .version { margin-top: 6px; font-size: 0.75rem; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.card .est-checked { color: var(--easy-fg); border-style: solid; border-color: currentColor; }

@@ -115,6 +115,7 @@ async function searchHikes(location, radiusKm) {
   const places = await searchNearbyPlaces(location, radiusKm * 1000, HIKE_TYPES, [
     "displayName", "rating", "userRatingCount", "location", "googleMapsUri",
     "primaryType", "primaryTypeDisplayName", "editorialSummary", "formattedAddress",
+    "reviews", // לבדיקה הנוספת של האורך והקושי
   ]);
   return places
     .filter((p) => p.location)
@@ -157,7 +158,11 @@ const DEFAULT_BASE_KM = 4;
 
 // מילים כלליות שלא עוזרות לזהות מסלול לפי שם
 const GENERIC_WORDS = ["שמורת", "שמורה", "טבע", "גן", "לאומי", "פארק", "נחל", "הר", "עין",
-  "מסלול", "יער", "מפל", "מפלי", "חניון", "לילה", "שביל", "מערות"];
+  "מסלול", "יער", "מפל", "מפלי", "חניון", "לילה", "שביל", "מערות",
+  // תארים כמו "הגדול" לא מזהים מסלול ("הסנפיר הגדול" ≠ "המכתש הגדול")
+  "קטן", "הקטן", "גדול", "הגדול", "עילי", "תחתון", "עליון", "העליון", "התחתון",
+  "צפוני", "הצפוני", "דרומי", "הדרומי", "מזרחי", "המזרחי", "מערבי", "המערבי",
+  "המכתש", "מכתש", "תצפית"];
 
 async function addEstimates(hikes) {
   const unknown = [];
@@ -169,17 +174,20 @@ async function addEstimates(hikes) {
       unknown.push(hike);
     }
   }
-  if (unknown.length === 0) return;
-
-  let reliefs = [];
-  try {
-    reliefs = await fetchReliefs(unknown.map((h) => h.location));
-  } catch (err) {
-    console.error("Elevation failed:", err); // בלי נתוני גובה – הערכה לפי סוג המקום בלבד
+  if (unknown.length > 0) {
+    let reliefs = [];
+    try {
+      reliefs = await fetchReliefs(unknown.map((h) => h.location));
+    } catch (err) {
+      console.error("Elevation failed:", err); // בלי נתוני גובה – הערכה לפי סוג המקום בלבד
+    }
+    unknown.forEach((hike, i) => {
+      hike.estimate = estimateFromTerrain(hike.primaryType, reliefs[i]);
+    });
   }
-  unknown.forEach((hike, i) => {
-    hike.estimate = estimateFromTerrain(hike.primaryType, reliefs[i]);
-  });
+
+  // בדיקה נוספת לכל מסלול: מה המטיילים כותבים בביקורות על האורך והקושי
+  hikes.forEach(verifyWithReviews);
 }
 
 function estimateFromTerrain(type, relief) {
@@ -197,9 +205,11 @@ function estimateFromTerrain(type, relief) {
 // (נחלים ארוכים – לגוגל ולנו יכולות להיות נקודות שונות לאורך אותו נחל)
 const KNOWN_MATCH_KM = 8;
 function matchKnownTrail(hike) {
-  const words = significantWords(hike.displayName?.text || "");
+  const name = hike.displayName?.text || "";
+  const words = significantWords(name);
   return KNOWN_TRAILS.find((trail) =>
     distanceKm(hike.location.latitude, hike.location.longitude, trail.lat, trail.lng) <= KNOWN_MATCH_KM &&
+    !qualifiersConflict(name, trail.name) &&
     significantWords(trail.name).some((w) => words.some((v) => sameWord(w, v))));
 }
 
@@ -264,9 +274,7 @@ function renderCard(hike, location) {
       <div class="estimate">
         <span class="badge ${hike.estimate.difficulty}">${DIFFICULTY_HE[hike.estimate.difficulty]}</span>
         כ־${hike.estimate.km} ק״מ
-        ${hike.estimate.source === "known"
-          ? '<span class="est-note">לפי המאגר שלנו</span>'
-          : '<span class="est-note" title="הערכה לפי סוג המקום והפרשי הגובה בסביבתו">הערכה</span>'}
+        ${estimateLabel(hike.estimate)}
       </div>
       ${summary ? `<p>${escapeHtml(summary)}</p>` : ""}
       <div class="actions">
@@ -477,4 +485,147 @@ function renderRestaurant(place, location) {
 function escapeHtml(text) {
   return String(text).replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// ---------------- בדיקה נוספת: מה כתוב בביקורות של המטיילים ----------------
+// הנקודה של גוגל למקום לא תמיד מדויקת – למשל "הסנפיר הקטן" ו"הסנפיר הגדול" מופיעים
+// כמעט באותה נקודה, ולכן ההערכה לפי הגובה נתנה לשניהם "קשה, 6 ק״מ".
+// לכן בודקים גם את הביקורות (עד 5 לכל מקום, מגיעות באותה בקשה לגוגל):
+// 1. אורך: מספרים שמופיעים ליד "ק״מ" / "קילומטר" (גם "כשני קילומטר") – לוקחים את החציון.
+// 2. קושי: סופרים סימנים למסלול קל (ילדים, משפחות, קצר, מתון...) מול סימנים למסלול קשה
+//    (קשה, תלול, מסוכן, לא מתאים לילדים...). הפרש של 2 ומעלה מכריע.
+// 3. אם אין הכרעה בקושי אבל יש אורך – מתקנים סתירות ברורות (קצר מאוד + "קשה", ארוך מאוד + "קל").
+
+const REVIEW_SCORE_DECIDES = 2;   // הפרש בין סימני "קל" ל"קשה" שמכריע את דרגת הקושי
+const REVIEW_KM_MIN = 0.3;
+const REVIEW_KM_MAX = 40;
+
+const HEB_NUMBERS = {
+  "חצי": 0.5, "אחד": 1, "אחת": 1, "שניים": 2, "שתיים": 2, "שני": 2, "שתי": 2,
+  "שלושה": 3, "שלוש": 3, "ארבעה": 4, "ארבע": 4, "חמישה": 5, "חמש": 5, "שישה": 6, "שש": 6,
+  "שבעה": 7, "שבע": 7, "שמונה": 8, "תשעה": 9, "תשע": 9, "עשרה": 10, "עשר": 10,
+};
+const HEB = "\\u0590-\\u05FF";
+const NUM = "(\\d+(?:[.,]\\d+)?|" + Object.keys(HEB_NUMBERS).join("|") + ")";
+// ק"מ / ק״מ / קמ / קילומטר / קלומטר / km – אבל לא קמ"ש (מהירות)
+const KM_UNIT = "(?:ק[\"״׳']?מ(?![\"״׳']?ש)(?![" + HEB + "])|קילומטר(?:ים)?|קלומטר(?:ים)?|km\\b)";
+const KM_REGEX = new RegExp(
+  "(?<![" + HEB + "\\d.,])[כו]?[-־]?" + NUM +                    // "כ-2", "כשני", "7"
+  "(?:\\s*(?:-|–|עד)\\s*(\\d+(?:[.,]\\d+)?))?" +                 // טווח: "3-4", "3 עד 4"
+  "\\s*" + KM_UNIT +
+  "(\\s*וחצי)?" +                                                // "קילומטר וחצי"
+  "(?!\\s*(?:מה|מן\\s|מ-))",                                     // לא "5 ק״מ מהכביש"
+  "gi");
+
+function parseNumber(token) {
+  if (token in HEB_NUMBERS) return HEB_NUMBERS[token];
+  return parseFloat(token.replace(",", "."));
+}
+
+// כל אורכי המסלול שמוזכרים בביקורות → החציון (או null אם אין)
+function reviewKm(texts) {
+  const values = [];
+  for (const text of texts) {
+    for (const m of text.matchAll(KM_REGEX)) {
+      let km = parseNumber(m[1]);
+      if (m[2]) km = (km + parseNumber(m[2])) / 2;     // טווח → ממוצע
+      if (m[3]) km += 0.5;                             // "וחצי"
+      if (km >= REVIEW_KM_MIN && km <= REVIEW_KM_MAX) values.push(km);
+    }
+  }
+  if (values.length === 0) return null;
+  values.sort((a, b) => a - b);
+  const mid = Math.floor(values.length / 2);
+  return values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2;
+}
+
+const word = (w) => new RegExp("(?<![" + HEB + "])" + w + "(?![" + HEB + "])");
+// ביטויים עם שלילה – נבדקים קודם ומוסרים מהטקסט, כדי ש"לא קשה" לא ייספר כ"קשה"
+const NEGATED_EASY = /לא\s+(?:מסלול\s+)?(?:קשה|מאתגר|למיטיבי\s+לכת|מיטיבי\s+לכת)/g;
+const NEGATED_HARD = /לא\s+(?:מתאים|מומלץ)\s+ל(?:ילדים|משפחות|פעוטות)|לא\s+(?:קל|קצר)(?![֐-׿])/g;
+const EASY_SIGNS = [
+  /ילד(?:ים|ות|ה)?/, /משפח/, word("קצר(?:ה)?"), word("(?:קל|קלה|קליל|קלילה)"), /מתונ?ה?/,
+  /עגל(?:ה|ות|ת)/, /מנשא/, /נגיש/, /פעוט/, /מישורי/, word("(?:בן|בת)\\s+(?:\\d|שנה|שנתיים|שלוש|ארבע|חמש)"),
+];
+// "קצת מאתגרת" / "מעט תלול" – לא סימן למסלול קשה (מוסר מהטקסט בלי ניקוד)
+const SOFTENED_HARD = /(?:קצת|מעט|טיפה|קצרה)\s+(?:מאתגר\S*|קשה|קשוח\S*|תלול\S*)/g;
+const HARD_SIGNS = [
+  word("(?:קשה|קשים|קשות|קשוח|קשוחה)"), /תלול/, /מסוכן/, /מיטיבי\s+לכת/, /אתגר/, // "אתגר" כולל "מאתגר"
+  /יום\s+שלם/, /חצי\s+יום/, /סנפלינג/, /מאמץ/,
+];
+
+// ציון: (סימנים למסלול קל) פחות (סימנים למסלול קשה). כל סימן נספר פעם אחת בכל ביקורת.
+function reviewScore(texts) {
+  let score = 0;
+  for (let text of texts) {
+    score += (text.match(NEGATED_EASY) || []).length;
+    score -= (text.match(NEGATED_HARD) || []).length;
+    text = text.replace(NEGATED_EASY, " ").replace(NEGATED_HARD, " ").replace(SOFTENED_HARD, " ");
+    score += EASY_SIGNS.filter((re) => re.test(text)).length;
+    score -= HARD_SIGNS.filter((re) => re.test(text)).length;
+  }
+  return score;
+}
+
+// מתקן את ההערכה של מסלול לפי הביקורות שלו, ומסמן אם הביקורות אישרו או תיקנו
+function verifyWithReviews(hike) {
+  const texts = (hike.reviews || [])
+    .map((r) => r.text?.text || r.originalText?.text || "")
+    .filter(Boolean);
+  if (texts.length === 0) return;
+
+  const est = hike.estimate;
+  const known = est.source === "known";
+  const km = reviewKm(texts);
+  const score = reviewScore(texts);
+  const notes = []; // מה הביקורות אישרו או תיקנו – מוצג בתווית
+
+  if (km !== null) {
+    const rounded = Math.round(km * 2) / 2; // עיגול לחצי ק״מ
+    // מסלול מהמאגר שלנו מתעדכן רק אם הביקורות רחוקות ממנו מאוד (יותר מפי 1.5)
+    if (!known || km > est.km * 1.5 || km < est.km / 1.5) est.km = rounded;
+    notes.push(`אורך לפי הביקורות: כ־${rounded} ק״מ`);
+  }
+
+  let reviewDifficulty = null;
+  if (score >= REVIEW_SCORE_DECIDES) reviewDifficulty = "Easy";
+  else if (score <= -REVIEW_SCORE_DECIDES) reviewDifficulty = "Hard";
+  const scoreText = `(ציון ${score > 0 ? "+" : ""}${score})`;
+
+  if (known) {
+    // מסלול מהמאגר שלנו: הקושי נשאר. דף של שמורה בגוגל מכסה לרוב כמה מסלולים
+    // (בארבל – גם תצפית קלה וגם שביל המצוק הקשה), אז הביקורות רק יכולות לאשר אותו.
+    if (reviewDifficulty === est.difficulty) notes.push(`הביקורות מאשרות: ${DIFFICULTY_HE[est.difficulty]} ${scoreText}`);
+  } else if (reviewDifficulty) {
+    est.difficulty = reviewDifficulty;
+    notes.push(`קושי לפי הביקורות: ${DIFFICULTY_HE[reviewDifficulty]} ${scoreText}`);
+  } else if (km !== null) {
+    // אין הכרעה בקושי – מתקנים רק סתירה ברורה מול האורך
+    if (km <= 3 && est.difficulty === "Hard") est.difficulty = "Moderate";
+    if (km >= 10 && est.difficulty === "Easy") est.difficulty = "Moderate";
+  }
+
+  if (notes.length > 0) {
+    est.reviewed = true;
+    est.reviewNote = notes.join(" · ");
+  }
+}
+
+// "הסנפיר הקטן" ו"הסנפיר הגדול" (או "עילי"/"תחתון") – לא אותו מסלול
+const OPPOSITE_QUALIFIERS = [["קטן", "גדול"], ["עילי", "תחתון"], ["עליון", "תחתון"], ["צפוני", "דרומי"], ["מזרחי", "מערבי"]];
+function qualifiersConflict(nameA, nameB) {
+  const has = (name, q) => new RegExp("(?<![" + HEB + "])ה?" + q + "(?:ה)?(?![" + HEB + "])").test(name);
+  return OPPOSITE_QUALIFIERS.some(([a, b]) =>
+    (has(nameA, a) && has(nameB, b)) || (has(nameA, b) && has(nameB, a)));
+}
+
+// התווית ליד האורך והקושי: מאיפה הנתון הגיע ומה נבדק
+function estimateLabel(est) {
+  if (est.reviewed) {
+    const base = est.source === "known" ? "המאגר שלנו" : "הערכה לפי השטח";
+    return `<span class="est-note est-checked" title="${escapeHtml(base + " · " + est.reviewNote)}">✓ נבדק מול ביקורות</span>`;
+  }
+  return est.source === "known"
+    ? '<span class="est-note">לפי המאגר שלנו</span>'
+    : '<span class="est-note" title="הערכה לפי סוג המקום והפרשי הגובה בסביבתו">הערכה</span>';
 }
