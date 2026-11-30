@@ -2,57 +2,84 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>מוצא מסלולי טיולים בישראל</title>
-  <link rel="stylesheet" href="style.css?v=2.1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Secular+One&display=swap" />
+  <link rel="stylesheet" href="style.css?v=2.2.0" />
 </head>
 <body>
-  <header>
-    <h1>🥾 מוצא מסלולי טיולים בישראל</h1>
-    <p>הקלידו שם של מקום בישראל וקבלו המלצות למסלולי הליכה בסביבה.</p>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="brand">
+        <!-- Israeli trail marking: white – color – white -->
+        <span class="blaze" aria-hidden="true"><i></i><i></i><i></i></span>
+        <h1>מוצא מסלולים</h1>
+      </div>
+      <p>הקלידו מקום בישראל וקבלו מסלולי הליכה, תחזית ומסעדות בסביבה.</p>
+    </div>
   </header>
 
   <main>
-    <form id="search-form" autocomplete="off">
-      <input
-        id="place-input"
-        type="text"
-        placeholder="לדוגמה: ירושלים, צפת, אילת..."
-        required
-      />
-      <select id="min-rating">
-        <option value="0">כל הדירוגים</option>
-        <option value="4">⭐ 4.0 ומעלה</option>
-        <option value="4.3">⭐ 4.3 ומעלה</option>
-        <option value="4.5">⭐ 4.5 ומעלה</option>
-      </select>
-      <select id="difficulty">
-        <option value="all">כל דרגות הקושי</option>
-        <option value="Easy">קל</option>
-        <option value="Moderate">בינוני</option>
-        <option value="Hard">קשה</option>
-      </select>
-      <input id="max-length" type="number" min="1" step="1" placeholder="אורך מקס׳ (ק״מ)" />
-      <input id="max-distance" type="number" min="1" max="50" step="1" placeholder="מרחק מקס׳ מהמקום (ק״מ)" />
-      <button type="submit">חיפוש מסלולים</button>
+    <form id="search-form" class="search" autocomplete="off">
+      <label class="field field-place">
+        <span>לאן יוצאים?</span>
+        <input id="place-input" type="text" placeholder="ירושלים, צפת, אילת…" required />
+      </label>
+      <label class="field">
+        <span>דירוג מינימלי</span>
+        <select id="min-rating">
+          <option value="0">כל הדירוגים</option>
+          <option value="4">4.0 ומעלה</option>
+          <option value="4.3">4.3 ומעלה</option>
+          <option value="4.5">4.5 ומעלה</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>דרגת קושי</span>
+        <select id="difficulty">
+          <option value="all">כל הדרגות</option>
+          <option value="Easy">קל</option>
+          <option value="Moderate">בינוני</option>
+          <option value="Hard">קשה</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>אורך מסלול עד</span>
+        <span class="unit-input">
+          <input id="max-length" type="number" min="1" step="1" placeholder="ללא הגבלה" />
+          <em>ק״מ</em>
+        </span>
+      </label>
+      <label class="field">
+        <span>מרחק מהמקום עד</span>
+        <span class="unit-input">
+          <input id="max-distance" type="number" min="1" max="50" step="1" placeholder="20" />
+          <em>ק״מ</em>
+        </span>
+      </label>
+      <button type="submit">חיפוש</button>
     </form>
 
-    <section id="weather"></section>
-    <p id="status"></p>
-    <div id="results"></div>
-    <section id="restaurants"></section>
+    <section id="weather" class="section"></section>
+    <section class="section">
+      <p id="status" class="status"></p>
+      <div id="results" class="hike-grid"></div>
+    </section>
+    <section id="restaurants" class="section"></section>
   </main>
 
   <footer>
-    המסלולים, הדירוגים והמסעדות מגיעים מ-Google Maps. בדקו תמיד את תנאי השטח, מזג האוויר ושעות הפתיחה לפני היציאה.
-    <div class="version">גרסה 2.1.0</div>
+    <p>המסלולים, הדירוגים והמסעדות מגיעים מ-Google Maps. בדקו תמיד את תנאי השטח, מזג האוויר ושעות הפתיחה לפני היציאה.</p>
+    <div class="version">גרסה 2.2.0</div>
   </footer>
 
   <!-- Site version (see CHANGELOG.md). Update it here: in the footer line above
        and in every ?v=... — the ?v= also makes browsers load the new files. -->
-  <script src="config.js?v=2.1.0"></script>
-  <script src="places.js?v=2.1.0"></script>
-  <script src="known-trails.js?v=2.1.0"></script>
-  <script src="app.js?v=2.1.0"></script>
+  <script src="config.js?v=2.2.0"></script>
+  <script src="places.js?v=2.2.0"></script>
+  <script src="known-trails.js?v=2.2.0"></script>
+  <script src="app.js?v=2.2.0"></script>
 </body>
 </html>
