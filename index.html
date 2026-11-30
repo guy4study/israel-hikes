@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Secular+One&display=swap" />
-  <link rel="stylesheet" href="style.css?v=2.2.0" />
+  <link rel="stylesheet" href="style.css?v=2.3.0" />
 </head>
 <body>
   <header class="hero">
@@ -23,10 +23,14 @@
 
   <main>
     <form id="search-form" class="search" autocomplete="off">
-      <label class="field field-place">
-        <span>לאן יוצאים?</span>
-        <input id="place-input" type="text" placeholder="ירושלים, צפת, אילת…" required />
-      </label>
+      <div class="field field-place">
+        <label for="place-input">לאן יוצאים?</label>
+        <div class="combo">
+          <input id="place-input" type="text" placeholder="ירושלים, צפת, אילת…" required
+                 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="place-suggestions" />
+          <ul id="place-suggestions" class="suggestions" role="listbox" aria-label="הצעות לחיפוש" hidden></ul>
+        </div>
+      </div>
       <label class="field">
         <span>דירוג מינימלי</span>
         <select id="min-rating">
@@ -72,14 +76,15 @@
 
   <footer>
     <p>המסלולים, הדירוגים והמסעדות מגיעים מ-Google Maps. בדקו תמיד את תנאי השטח, מזג האוויר ושעות הפתיחה לפני היציאה.</p>
-    <div class="version">גרסה 2.2.0</div>
+    <div class="version">גרסה 2.3.0</div>
   </footer>
 
   <!-- Site version (see CHANGELOG.md). Update it here: in the footer line above
        and in every ?v=... — the ?v= also makes browsers load the new files. -->
-  <script src="config.js?v=2.2.0"></script>
-  <script src="places.js?v=2.2.0"></script>
-  <script src="known-trails.js?v=2.2.0"></script>
-  <script src="app.js?v=2.2.0"></script>
+  <script src="config.js?v=2.3.0"></script>
+  <script src="places.js?v=2.3.0"></script>
+  <script src="known-trails.js?v=2.3.0"></script>
+  <script src="app.js?v=2.3.0"></script>
+  <script src="suggest.js?v=2.3.0"></script>
 </body>
 </html>
