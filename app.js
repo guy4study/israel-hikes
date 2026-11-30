@@ -102,7 +102,7 @@ async function showHikes(location) {
     }
 
     const capNote = userKm > MAX_RADIUS_KM ? ` (החיפוש מוגבל ל-${MAX_RADIUS_KM} ק״מ)` : "";
-    statusEl.textContent = `${hikes.length} המסלולים המומלצים ליד ${location.name}${capNote}:`;
+    statusEl.textContent = `${hikes.length} מסלולים מומלצים ליד ${location.name}${capNote}`;
     resultsEl.innerHTML = hikes.map((h) => renderCard(h, location)).join("");
   } catch (err) {
     console.error("Hikes failed:", err);
@@ -269,13 +269,16 @@ function renderCard(hike, location) {
           : '<span class="est-note" title="הערכה לפי סוג המקום והפרשי הגובה בסביבתו">הערכה</span>'}
       </div>
       ${summary ? `<p>${escapeHtml(summary)}</p>` : ""}
-      <div class="links">
-        <a href="${escapeHtml(mapsLink)}" target="_blank" rel="noopener">📍 פתיחה ב־Google Maps ←</a>
-        <a href="${mapeakLink}" target="_blank" rel="noopener">🥾 פתיחה ב־Mapeak ←</a>
-        <a href="${siteSearch("tiuli.com")}" target="_blank" rel="noopener">📝 תיאור באתר טיולי ←</a>
-        <a href="${siteSearch("masa.co.il")}" target="_blank" rel="noopener">📝 תיאור באתר מסע אחר ←</a>
-        <a href="${siteSearch("baliletayel.co.il")}" target="_blank" rel="noopener">📝 תיאור באתר בא לי לטייל ←</a>
-        <a href="${siteSearch("nakeb.co.il")}" target="_blank" rel="noopener">📝 תיאור באתר נאקב ←</a>
+      <div class="actions">
+        <a class="btn" href="${escapeHtml(mapsLink)}" target="_blank" rel="noopener">Google Maps</a>
+        <a class="btn" href="${mapeakLink}" target="_blank" rel="noopener">Mapeak</a>
+      </div>
+      <div class="reads">
+        <span>תיאור המסלול:</span>
+        <a href="${siteSearch("tiuli.com")}" target="_blank" rel="noopener">טיולי</a>
+        <a href="${siteSearch("masa.co.il")}" target="_blank" rel="noopener">מסע אחר</a>
+        <a href="${siteSearch("baliletayel.co.il")}" target="_blank" rel="noopener">בא לי לטייל</a>
+        <a href="${siteSearch("nakeb.co.il")}" target="_blank" rel="noopener">נאקב</a>
       </div>
     </div>
   `;
@@ -361,7 +364,7 @@ async function showWeather(location) {
     }).join("");
 
     weatherEl.innerHTML = `
-      <h2>תחזית מזג האוויר ליד ${location.name} – 5 הימים הקרובים</h2>
+      <h2>תחזית ל-5 ימים ב${escapeHtml(location.name)}</h2>
       <div class="forecast">${days}</div>
       ${hikingWarnings(d)}`;
   } catch (err) {
@@ -409,13 +412,13 @@ async function showRestaurants(location) {
     }
 
     if (top.length === 0) {
-      restaurantsEl.innerHTML = `<h2>🍽️ מסעדות מומלצות ליד ${escapeHtml(location.name)}</h2>
+      restaurantsEl.innerHTML = `<h2>מסעדות מומלצות ליד ${escapeHtml(location.name)}</h2>
         <p>לא נמצאו בסביבה מסעדות עם ${MIN_REVIEWS} ביקורות או יותר.</p>`;
       return;
     }
 
     restaurantsEl.innerHTML = `
-      <h2>🍽️ מסעדות מומלצות ליד ${escapeHtml(location.name)}</h2>
+      <h2>מסעדות מומלצות ליד ${escapeHtml(location.name)}</h2>
       <p class="sub">המדורגות ביותר בגוגל, עם ${MIN_REVIEWS} ביקורות ומעלה</p>
       <div class="restaurant-grid">
         ${top.map((r) => renderRestaurant(r, location)).join("")}
@@ -466,7 +469,7 @@ function renderRestaurant(place, location) {
       <div class="rating">⭐ ${place.rating.toFixed(1)} <span>(${place.userRatingCount.toLocaleString("he-IL")} ביקורות)</span></div>
       <div class="meta">${type}${price ? " · " + price : ""}${km !== null ? ` · כ־${km} ק״מ` : ""}</div>
       <div class="address">${address}</div>
-      <a href="${escapeHtml(place.googleMapsUri || "")}" target="_blank" rel="noopener">📍 פתיחה ב־Google Maps ←</a>
+      <a class="btn" href="${escapeHtml(place.googleMapsUri || "")}" target="_blank" rel="noopener">Google Maps</a>
     </div>`;
 }
 
