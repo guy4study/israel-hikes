@@ -1,0 +1,38 @@
+// כללי האבטחה של מסד הנתונים (Cloud Firestore) – "הטיולים שלי".
+// מדביקים את הקובץ הזה ב-Firebase Console ← Firestore Database ← Rules ← Publish.
+//
+// מה הכללים מבטיחים:
+// 1. רק משתמש מחובר יכול לגשת, ורק לתיקייה שלו (users/{uid}/plans) – אף אחד לא רואה הערות של אחרים.
+// 2. כל מסלול שמור מכיל רק את השדות המותרים, בגדלים מוגבלים (מונע ניצול של מסד הנתונים).
+// 3. כל השאר במסד הנתונים חסום.
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{uid}/plans/{planId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validPlan(request.resource.data);
+    }
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validPlan(p) {
+      return p.keys().hasOnly(['name', 'lat', 'lng', 'mapsUri', 'note', 'date', 'createdAt', 'updatedAt'])
+        && p.name is string && p.name.size() > 0 && p.name.size() <= 200
+        && p.lat is number && p.lng is number
+        && p.mapsUri is string && p.mapsUri.size() <= 500
+        && p.note is string && p.note.size() <= 2000
+        && p.date is string && p.date.size() <= 10
+        && p.createdAt is timestamp
+        && p.updatedAt == request.time;
+    }
+
+    // כל מסמך אחר – חסום
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

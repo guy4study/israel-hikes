@@ -7,11 +7,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Secular+One&display=swap" />
-  <link rel="stylesheet" href="style.css?v=2.3.0" />
+  <link rel="stylesheet" href="style.css?v=2.4.0" />
 </head>
 <body>
   <header class="hero">
     <div class="hero-inner">
+      <!-- Sign-in with Google (notes.js); hidden until Firebase is configured -->
+      <div id="auth" class="auth" hidden></div>
+      <p id="auth-message" class="auth-message" role="status"></p>
       <div class="brand">
         <!-- Israeli trail marking: white – color – white -->
         <span class="blaze" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -66,6 +69,8 @@
       <button type="submit">חיפוש</button>
     </form>
 
+    <!-- "My trips": saved hikes with notes, only when signed in (notes.js) -->
+    <section id="my-plans" class="section" hidden></section>
     <section id="weather" class="section"></section>
     <section class="section">
       <p id="status" class="status"></p>
@@ -74,17 +79,37 @@
     <section id="restaurants" class="section"></section>
   </main>
 
+  <!-- Edit a saved hike: note + planned date -->
+  <dialog id="plan-dialog" class="plan-dialog" aria-labelledby="plan-title">
+    <form id="plan-form">
+      <h2 id="plan-title"></h2>
+      <label for="plan-date">תאריך מתוכנן</label>
+      <input id="plan-date" name="date" type="date" />
+      <label for="plan-note">הערות</label>
+      <textarea id="plan-note" name="note" rows="6" maxlength="2000"
+        placeholder="עם מי יוצאים, מה לקחת, איפה מחנים, מה לבדוק לפני…"></textarea>
+      <div id="note-count" class="note-count"></div>
+      <p id="plan-error" class="plan-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="submit" value="save" class="btn-primary">שמירה</button>
+        <button type="submit" value="cancel" formnovalidate class="btn-ghost">ביטול</button>
+        <button type="submit" value="delete" formnovalidate class="btn-danger">הסרה מהתוכניות</button>
+      </div>
+    </form>
+  </dialog>
+
   <footer>
     <p>המסלולים, הדירוגים והמסעדות מגיעים מ-Google Maps. בדקו תמיד את תנאי השטח, מזג האוויר ושעות הפתיחה לפני היציאה.</p>
-    <div class="version">גרסה 2.3.0</div>
+    <div class="version">גרסה 2.4.0</div>
   </footer>
 
   <!-- Site version (see CHANGELOG.md). Update it here: in the footer line above
        and in every ?v=... — the ?v= also makes browsers load the new files. -->
-  <script src="config.js?v=2.3.0"></script>
-  <script src="places.js?v=2.3.0"></script>
-  <script src="known-trails.js?v=2.3.0"></script>
-  <script src="app.js?v=2.3.0"></script>
-  <script src="suggest.js?v=2.3.0"></script>
+  <script src="config.js?v=2.4.0"></script>
+  <script src="places.js?v=2.4.0"></script>
+  <script src="known-trails.js?v=2.4.0"></script>
+  <script src="app.js?v=2.4.0"></script>
+  <script src="suggest.js?v=2.4.0"></script>
+  <script type="module" src="notes.js?v=2.4.0"></script>
 </body>
 </html>
