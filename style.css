@@ -291,3 +291,105 @@ footer .version { margin-top: 6px; font-size: 0.75rem; }
 .suggest-remove:hover { background: var(--line); color: var(--ink); }
 .suggest-clear { padding: 6px 10px 2px; border-top: 1px solid var(--line); margin-top: 4px; }
 .suggest-clear button { border: 0; background: none; padding: 0; font: inherit; font-size: 0.8rem; color: var(--pine); cursor: pointer; text-decoration: underline; }
+
+/* ---- Sign-in (top corner of the hero) ---- */
+.hero-inner { position: relative; }
+.auth {
+  position: absolute;
+  top: -24px;
+  inset-inline-end: max(16px, env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.auth-btn {
+  padding: 8px 16px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--hero-1);
+  background: #fff;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.auth-btn:hover { filter: brightness(0.95); }
+.auth-user { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 500; }
+.auth-user img, .avatar-letter {
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+}
+.avatar-letter { display: inline-grid; place-items: center; background: rgba(255,255,255,.2); font-weight: 700; }
+.auth-link { border: 0; background: none; padding: 0; font: inherit; font-size: 0.85rem; color: #fff; opacity: 0.85; text-decoration: underline; cursor: pointer; }
+.auth-message:empty { display: none; }
+.auth-message { margin: 0 0 8px; padding: 6px 12px; background: rgba(0,0,0,.25); border-radius: 8px; font-size: 0.9rem; }
+@media (max-width: 600px) {
+  .auth { position: static; justify-content: flex-end; margin: -24px 0 16px; }
+}
+
+/* ---- "My trips" ---- */
+.plans-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 900px) { .plans-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .plans-grid { grid-template-columns: 1fr; } }
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--pine);
+  border-radius: var(--radius);
+}
+.plan-past { border-inline-start-color: var(--line); opacity: 0.75; }
+.plan-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.plan h3 { font-size: 1.08rem; min-width: 0; }
+.plan-date { font-size: 0.8rem; font-weight: 700; color: var(--ochre); white-space: nowrap; }
+.plan-nodate { color: var(--muted); font-weight: 400; }
+.plan-note { margin: 0; font-size: 0.92rem; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.plan-empty-note { color: var(--muted); font-style: italic; }
+.plan-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+.plan-actions button.btn, .actions button.btn { border: 0; font-family: inherit; cursor: pointer; }
+.plans-empty, .plans-error { color: var(--muted); margin: 0; }
+
+/* "Add to my trips" button on hike cards */
+.btn-plan { color: var(--ochre); background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+.btn-plan:hover { color: var(--pine-ink); background: var(--ochre); box-shadow: none; }
+.btn-plan.is-saved { color: var(--pine-ink); background: var(--pine); box-shadow: none; }
+
+/* ---- Edit dialog ---- */
+.plan-dialog {
+  width: min(520px, calc(100vw - 32px));
+  padding: 0;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.plan-dialog::backdrop { background: rgba(10, 20, 15, 0.55); }
+.plan-dialog form { display: flex; flex-direction: column; gap: 6px; padding: 20px; }
+.plan-dialog h2 { font-size: 1.3rem; margin-bottom: 8px; }
+.plan-dialog label { font-size: 0.8rem; font-weight: 500; color: var(--muted); margin-top: 6px; }
+.plan-dialog input, .plan-dialog textarea {
+  font: inherit;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.plan-dialog input { max-width: 220px; height: 44px; }
+.plan-dialog textarea { resize: vertical; min-height: 120px; line-height: 1.5; }
+.plan-dialog input:focus, .plan-dialog textarea:focus { border-color: var(--pine); outline: none; box-shadow: 0 0 0 3px var(--pine-soft); }
+.note-count { font-size: 0.75rem; color: var(--muted); text-align: left; font-variant-numeric: tabular-nums; }
+.plan-error:empty { display: none; }
+.plan-error { margin: 0; color: var(--hard-fg); font-size: 0.9rem; }
+.dialog-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.dialog-actions button { height: 42px; padding: 0 18px; font: inherit; font-weight: 700; border-radius: 10px; cursor: pointer; border: 0; }
+.dialog-actions .btn-primary { color: var(--pine-ink); background: var(--pine); }
+.dialog-actions .btn-ghost { color: var(--ink); background: var(--bg); border: 1px solid var(--line); }
+.dialog-actions .btn-danger { margin-inline-start: auto; color: var(--hard-fg); background: transparent; }
+.dialog-actions .btn-danger:hover { background: var(--hard-bg); }
+.dialog-actions button:disabled { opacity: 0.6; cursor: wait; }

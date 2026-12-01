@@ -105,6 +105,7 @@ async function showHikes(location) {
     const capNote = userKm > MAX_RADIUS_KM ? ` (החיפוש מוגבל ל-${MAX_RADIUS_KM} ק״מ)` : "";
     statusEl.textContent = `${hikes.length} מסלולים מומלצים ליד ${location.name}${capNote}`;
     resultsEl.innerHTML = hikes.map((h) => renderCard(h, location)).join("");
+    document.dispatchEvent(new CustomEvent("hikes:rendered")); // notes.js מעדכן את כפתורי "לתוכניות שלי"
   } catch (err) {
     console.error("Hikes failed:", err);
     statusEl.textContent = "לא ניתן לטעון מסלולים כרגע. נסו שוב בעוד רגע.";
@@ -114,7 +115,7 @@ async function showHikes(location) {
 // מבקש מגוגל עד 20 אזורי טיול פופולריים בטווח, ומשאיר רק את מה שבתוך הטווח באמת
 async function searchHikes(location, radiusKm) {
   const places = await searchNearbyPlaces(location, radiusKm * 1000, HIKE_TYPES, [
-    "displayName", "rating", "userRatingCount", "location", "googleMapsUri",
+    "id", "displayName", "rating", "userRatingCount", "location", "googleMapsUri",
     "primaryType", "primaryTypeDisplayName", "editorialSummary", "formattedAddress",
     "reviews", // לבדיקה הנוספת של האורך והקושי
   ]);
@@ -281,6 +282,9 @@ function renderCard(hike, location) {
       <div class="actions">
         <a class="btn" href="${escapeHtml(mapsLink)}" target="_blank" rel="noopener">Google Maps</a>
         <a class="btn" href="${mapeakLink}" target="_blank" rel="noopener">Mapeak</a>
+        <button type="button" class="btn btn-plan" hidden
+          data-plan-id="${escapeHtml(hike.id || "")}" data-name="${escapeHtml(name)}"
+          data-lat="${lat}" data-lng="${lng}" data-maps="${escapeHtml(mapsLink)}">＋ לתוכניות שלי</button>
       </div>
       <div class="reads">
         <span>תיאור המסלול:</span>
